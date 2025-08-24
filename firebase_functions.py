@@ -258,28 +258,40 @@ def get_agents_by_vehicle(viatura_numero):
     return [doc.to_dict() | {'id': doc.id} for doc in docs]
 
 
-def upload_image_to_storage(contents, filename):
-    """Uploads an image to Firebase Storage and returns its download URL."""
+def upload_image_to_storage(file: str, filename: str):
+    """
+    Função que recebe um arquivo em base64 (texto codificado) e o nome original do arquivo
+
+    Parâmetros
+        file -> String: conteudo(imagem em base64)
+        filename -> String: nome do arquivo
+
+    Saída
+        download_url -> String: link da URL pública
+    """
     try:
-        content_type, content_string = contents.split(',')
-        decoded = base64.b64decode(content_string)
 
+        # Bucket padrão do Firebase Storage
         bucket = storage.bucket()
-        unique_filename = f"viaturas/{uuid.uuid4()}-{filename}"
-        blob = bucket.blob(unique_filename)
+        # Referencia do novo arquivo
+        blob = bucket.blob(f"viaturas/{uuid.uuid4}-{filename}")
 
-        # Create a new token and set it in the metadata
-        download_token = uuid.uuid4()
-        metadata = {"firebaseStorageDownloadTokens": str(download_token)}
-        blob.metadata = metadata
+        # Envio para o Firebase Storage
+        blob.upload_from_string(file.read(), content_type=file.content_type)
 
-        # Upload the file
-        blob.upload_from_string(decoded, content_type=content_type)
+        # Token unico para download
+        token = uuid.uuid4()
+        # Adiciona o token como metadado do arquivo
+        blob.metadata = {"firebaseStorageDownloadTokens": str(token)}
+        # Salva o metadata no Storage
+        blob.patch()
 
-        # Manually construct the download URL
+        # Link publico do arquivo
         encoded_path = quote(blob.name, safe='')
-        download_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media&token={download_token}"
+        # Concatena o link com os elementos
+        download_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media&token={token}"
 
+        # retorna o link
         return download_url
     except Exception as e:
         print(f"An error occurred while uploading image: {e}")

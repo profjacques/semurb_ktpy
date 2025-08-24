@@ -1,5 +1,6 @@
 # Precisa baixar o Flask antes de iniciar esses:
 
+from fileinput import filename
 from flask import Flask, render_template, request, redirect, url_for, flash, session, render_template_string, \
     make_response, send_file
 from flask_mail import Mail, Message
@@ -12,6 +13,8 @@ from xhtml2pdf import pisa
 import io
 import os
 import base64
+
+import firebase_functions
 
 from xhtml2pdf.default import DEFAULT_FONT
 
@@ -850,6 +853,13 @@ def gerar_pdf_detalhes_ocorrencia(ocorrencia_id):
         'content-Type': 'application/pdf',
         'content-Disposition': f'attachment; filename="Relatorio_ocorrencia_{nome_oco}.pdf"'
     })
+
+# chamada da função para subir a img
+@app.route("/upload", methods=["POST"])
+def upload():
+    file = request.files["file"]
+    url = firebase_functions.subir_imagem_firebase(file=file, filename=file.filename)
+    return render_template("index.html", uploaded_url=url)
 
 
 if __name__ == '__main__':
